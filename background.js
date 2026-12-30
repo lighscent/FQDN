@@ -6,6 +6,7 @@ const WARNED_TTL_MS = 24 * 60 * 60 * 1000;
 
 const cacheKey = (domain) => `rdap:${domain}`;
 const warnedKey = (domain) => `warned:${domain}`;
+const dismissedKey = (domain) => `dismissed:${domain}`;
 
 function domainFromUrl(url) {
   try {
@@ -114,6 +115,10 @@ async function lookup(domain, fresh = false) {
 }
 
 async function warnTab(tabId, info) {
+  const dismissKey = dismissedKey(info.domain);
+  const dismissedAt = (await chrome.storage.local.get(dismissKey))[dismissKey];
+  if (dismissedAt && Date.now() - dismissedAt < WARNED_TTL_MS) return;
+
   try {
     await chrome.tabs.sendMessage(tabId, {
       type: "rdap:warning",
@@ -163,6 +168,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return;
         }
         sendResponse({ info: await lookup(domain, Boolean(message.fresh)) });
+        return;
+      }
+
+      if (message?.type === "dismiss" && typeof message.domain === "string") {
+        await chrome.storage.local.set({ [dismissedKey(message.domain)]: Date.now() });
+        sendResponse({ ok: true });
         return;
       }
 

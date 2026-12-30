@@ -109,7 +109,10 @@ function showWarning({ domain, daysOld, registeredAt }) {
   }
   if (!dateLine.textContent) dateLine.remove();
 
-  shadow.querySelector(".close").addEventListener("click", () => host.remove());
+  shadow.querySelector(".close").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "dismiss", domain });
+    host.remove();
+  });
   document.body.appendChild(host);
   requestAnimationFrame(() => wrap.classList.add("in"));
 }
